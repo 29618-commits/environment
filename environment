@@ -1,0 +1,547 @@
+
+
+<!DOCTYPE html>
+
+<html lang="th">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ระบบบันทึกข้อมูลสิ่งแวดล้อม</title>
+
+<style>
+
+* {
+
+    box-sizing: border-box;
+
+}
+
+body {
+
+    margin: 0;
+
+    padding: 20px;
+
+    font-family: Arial, sans-serif;
+
+    background: #f1f5f2;
+
+    color: #26352d;
+
+}
+
+.container {
+
+    width: 100%;
+
+    max-width: 1100px;
+
+    margin: auto;
+
+}
+
+header {
+
+    background: #237a57;
+
+    color: white;
+
+    padding: 24px;
+
+    border-radius: 14px;
+
+    margin-bottom: 20px;
+
+}
+
+header h1 {
+
+    margin: 0 0 8px;
+
+    font-size: 25px;
+
+}
+
+header p {
+
+    margin: 0;
+
+    font-size: 14px;
+
+}
+
+.toolbar {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-bottom: 15px;
+
+}
+
+.count {
+
+    color: #52665a;
+
+    font-size: 14px;
+
+}
+
+button {
+
+    border: none;
+
+    background: #237a57;
+
+    color: white;
+
+    padding: 11px 18px;
+
+    border-radius: 8px;
+
+    font-size: 14px;
+
+    cursor: pointer;
+
+}
+
+button:hover {
+
+    background: #185c40;
+
+}
+
+button:disabled {
+
+    opacity: 0.6;
+
+    cursor: wait;
+
+}
+
+.error {
+
+    display: none;
+
+    background: #fff0f0;
+
+    border: 1px solid #e7aaaa;
+
+    color: #a52b2b;
+
+    padding: 14px;
+
+    border-radius: 8px;
+
+    margin-bottom: 15px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.table-container {
+
+    width: 100%;
+
+    background: white;
+
+    border-radius: 12px;
+
+    padding: 12px;
+
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+
+}
+
+table {
+
+    width: 100%;
+
+    border-collapse: collapse;
+
+    table-layout: fixed;
+
+}
+
+th, td {
+
+    padding: 13px 8px;
+
+    text-align: left;
+
+    border-bottom: 1px solid #e6ece8;
+
+    overflow-wrap: anywhere;
+
+    word-break: break-word;
+
+    font-size: 13px;
+
+}
+
+th {
+
+    background: #e6f2eb;
+
+    color: #205d42;
+
+}
+
+th:nth-child(1) { width: 9%; }
+
+th:nth-child(2) { width: 21%; }
+
+th:nth-child(3) { width: 22%; }
+
+th:nth-child(4) { width: 18%; }
+
+th:nth-child(5) { width: 30%; }
+
+tr:hover td {
+
+    background: #f7fbf8;
+
+}
+
+.loading, .empty {
+
+    text-align: center;
+
+    padding: 30px;
+
+    color: #718078;
+
+}
+
+footer {
+
+    text-align: center;
+
+    color: #84918a;
+
+    font-size: 12px;
+
+    margin-top: 20px;
+
+}
+
+@media (max-width: 600px) {
+
+    body {
+
+        padding: 10px;
+
+    }
+
+    header {
+
+        padding: 18px;
+
+    }
+
+    header h1 {
+
+        font-size: 20px;
+
+    }
+
+    .table-container {
+
+        padding: 5px;
+
+    }
+
+    th, td {
+
+        padding: 9px 4px;
+
+        font-size: 11px;
+
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+    <h1>🌱 ระบบบันทึกข้อมูลสิ่งแวดล้อม</h1>
+
+    <p>Environmental Data Recording System</p>
+
+</header>
+
+<div class="toolbar">
+
+    <div class="count" id="count">
+
+        จำนวนข้อมูล: 0 รายการ
+
+    </div>
+
+    <button id="reloadButton" onclick="loadData()">
+
+        ↻ โหลดข้อมูลใหม่
+
+    </button>
+
+</div>
+
+<div class="error" id="error"></div>
+
+<div class="table-container">
+
+    <div class="loading" id="loading">
+
+        กำลังโหลดข้อมูล...
+
+    </div>
+
+    <table id="dataTable" style="display:none;">
+
+        <thead>
+
+            <tr>
+
+                <th>ID</th>
+
+                <th>Location</th>
+
+                <th>Category</th>
+
+                <th>Value</th>
+
+                <th>Recorded At</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody id="tableBody"></tbody>
+
+    </table>
+
+    <div class="empty" id="empty" style="display:none;">
+
+        ยังไม่มีข้อมูลในระบบ
+
+    </div>
+
+</div>
+
+<footer>
+
+    Environmental Data Recording System
+
+</footer>
+
+</div>
+
+<script>
+
+// Supabase Configuration
+
+const SUPABASE_URL =
+
+"https://eycotibxiceftolluure.supabase.co";
+
+const SUPABASE_KEY =
+
+"sb_publishable_69XpjhWIUp6K_55llX0Elg_Pdv7cjyz";
+
+const TABLE_NAME = "borrow";
+
+// โหลดข้อมูลจาก Supabase
+
+async function loadData() {
+
+    const loading = document.getElementById("loading");
+
+    const error = document.getElementById("error");
+
+    const table = document.getElementById("dataTable");
+
+    const empty = document.getElementById("empty");
+
+    const tbody = document.getElementById("tableBody");
+
+    const count = document.getElementById("count");
+
+    const button = document.getElementById("reloadButton");
+
+    loading.style.display = "block";
+
+    error.style.display = "none";
+
+    table.style.display = "none";
+
+    empty.style.display = "none";
+
+    tbody.innerHTML = "";
+
+    button.disabled = true;
+
+    try {
+
+        const url =
+
+            `${SUPABASE_URL}/rest/v1/${TABLE_NAME}` +
+
+            `?select=id,location,category,value,recorded_at` +
+
+            `&order=recorded_at.desc`;
+
+        const response = await fetch(url, {
+
+            method: "GET",
+
+            headers: {
+
+                "apikey": SUPABASE_KEY,
+
+                "Authorization": `Bearer ${SUPABASE_KEY}`,
+
+                "Content-Type": "application/json"
+
+            }
+
+        });
+
+        if (!response.ok) {
+
+            const message = await response.text();
+
+            throw new Error(
+
+                `HTTP ${response.status}: ${message}`
+
+            );
+
+        }
+
+        const data = await response.json();
+
+        count.textContent =
+
+            `จำนวนข้อมูล: ${data.length} รายการ`;
+
+        if (data.length === 0) {
+
+            empty.style.display = "block";
+
+        } else {
+
+            data.forEach(item => {
+
+                const row = document.createElement("tr");
+
+                const values = [
+
+                    item.id,
+
+                    item.location,
+
+                    item.category,
+
+                    item.value,
+
+                    formatDate(item.recorded_at)
+
+                ];
+
+                values.forEach(value => {
+
+                    const cell = document.createElement("td");
+
+                    cell.textContent =
+
+                        value === null || value === undefined
+
+                        ? "-"
+
+                        : String(value);
+
+                    row.appendChild(cell);
+
+                });
+
+                tbody.appendChild(row);
+
+            });
+
+            table.style.display = "table";
+
+        }
+
+    } catch (err) {
+
+        error.style.display = "block";
+
+        error.textContent =
+
+            "เกิดข้อผิดพลาด: " + err.message;
+
+        count.textContent = "ไม่สามารถโหลดข้อมูลได้";
+
+        console.error(err);
+
+    } finally {
+
+        loading.style.display = "none";
+
+        button.disabled = false;
+
+    }
+
+}
+
+// จัดรูปแบบวันที่
+
+function formatDate(value) {
+
+    if (!value) return "-";
+
+    const date = new Date(value);
+
+    if (isNaN(date.getTime())) {
+
+        return value;
+
+    }
+
+    return date.toLocaleString("th-TH", {
+
+        dateStyle: "medium",
+
+        timeStyle: "short"
+
+    });
+
+}
+
+// เริ่มโหลดข้อมูลเมื่อเปิดหน้าเว็บ
+
+loadData();
+
+</script>
+
+</body>
+
+</html>
